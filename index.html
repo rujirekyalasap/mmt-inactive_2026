@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MMT HR People Analytics — Inactive Y2026</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',Arial,sans-serif;background:#F4F6F9;color:#1A1A2E;font-size:14px}
+.wrap{max-width:1200px;margin:0 auto;padding:20px}
+.status{display:flex;align-items:center;gap:8px;font-size:12px;padding:8px 14px;border-radius:8px;margin-bottom:12px}
+.status.ok{background:#E8F5E9;color:#2E7D32;border:1px solid #A5D6A7}
+.status.err{background:#FFEBEE;color:#C62828;border:1px solid #EF9A9A}
+.status.loading{background:#E3F2FD;color:#1565C0;border:1px solid #90CAF9}
+.status.hide{display:none}
+.dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.dot.green{background:#4CAF50}.dot.red{background:#F44336}.dot.blue{background:#2196F3;animation:pulse 1s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.topbar{display:flex;align-items:center;justify-content:space-between;background:#fff;border-radius:12px;padding:14px 20px;margin-bottom:14px;box-shadow:0 1px 4px rgba(0,0,0,.07)}
+.brand{font-size:17px;font-weight:700;color:#0C447C}.brand span{color:#185FA5}
+.brand sub{font-size:11px;font-weight:400;color:#888;margin-left:8px}
+.btn-refresh{padding:6px 14px;background:#E8F5E9;color:#2E7D32;border:1px solid #A5D6A7;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer}
+.tabs{display:flex;gap:4px;margin-bottom:14px;background:#fff;border-radius:12px;padding:6px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.tab{flex:1;text-align:center;padding:8px 8px;border-radius:8px;cursor:pointer;font-size:12px;color:#666}
+.tab.on{background:#185FA5;color:#fff;font-weight:600}
+.pg{display:none}.pg.on{display:block}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+@media(max-width:800px){.kpis{grid-template-columns:1fr 1fr}}
+.kpi{background:#fff;border-radius:12px;padding:16px 18px;box-shadow:0 1px 4px rgba(0,0,0,.07);position:relative}
+.kpi-icon{position:absolute;top:14px;right:14px;font-size:22px;opacity:.15}
+.kl{font-size:10px;color:#888;margin-bottom:5px;text-transform:uppercase}
+.kv{font-size:22px;font-weight:700;color:#0C447C}
+.ks{font-size:11px;margin-top:4px;color:#555}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+@media(max-width:750px){.row2{grid-template-columns:1fr}}
+.card{background:#fff;border-radius:12px;padding:16px 18px;box-shadow:0 1px 4px rgba(0,0,0,.07);margin-bottom:12px}
+.ct{font-size:13px;font-weight:600;color:#444;margin-bottom:10px}
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{font-size:10px;font-weight:600;color:#555;background:#F0F4FA;text-align:left;padding:8px 10px;border-bottom:2px solid #D0D8E4}
+td{padding:7px 10px;border-bottom:1px solid #EEF0F4;color:#333;text-align:left}
+tr:hover td{background:#F7F9FF}
+.hi{background:#FFF3CD;color:#856404;padding:2px 6px;border-radius:4px;font-size:10px}
+footer{text-align:center;font-size:11px;color:#bbb;margin-top:20px;padding-bottom:20px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="status hide" id="statusBar">
+  <div class="dot" id="statusDot"></div>
+  <span id="statusMsg"></span>
+</div>
+
+<div id="dashWrap">
+  <div class="topbar">
+    <div class="brand"><span>MMT</span> Mith-Mitree Medical<sub>HR Turnover Analytics (Y2026)</sub></div>
+    <div class="topright">
+      <button class="btn-refresh" onclick="loadSheet()">🔄 รีเฟรชข้อมูลล่าสุด</button>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab on" onclick="sp('g1',this)">📊 Overview สรุปสถิติการลาออก</div>
+    <div class="tab" onclick="sp('g2',this)">📋 รายชื่อพนักงานกลุ่ม Inactive</div>
+  </div>
+
+  <div id="g1" class="pg on">
+    <div class="kpis" id="kR"></div>
+    
+    <div class="row2">
+      <div class="card">
+        <div class="ct">🏢 จำนวนผู้ลาออกแยกตาม สถานที่ทำงาน (Work Location)</div>
+        <div style="position:relative;height:220px"><canvas id="CLocation"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="ct">📍 5 อันดับ สาขาที่มีจำนวนการลาออกสูงสุด (Top Branches Turnover)</div>
+        <div style="position:relative;height:220px"><canvas id="CBranch"></canvas></div>
+      </div>
+    </div>
+
+    <div class="row2">
+      <div class="card">
+        <div class="ct">📈 จำนวนผู้ลาออกจำแนกตามงวดเดือน (Month Out)</div>
+        <div style="position:relative;height:220px"><canvas id="C1"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="ct">🔀 สาเหตุการลาออกยอดฮิต (Top Turnover Reasons)</div>
+        <div style="position:relative;height:220px"><canvas id="C2"></canvas></div>
+      </div>
+    </div>
+    
+    <div class="card">
+      <div class="ct">📊 สัดส่วนผู้ลาออกแยกตามช่วงอายุงาน (Tenure Risk Area)</div>
+      <div style="position:relative;height:200px"><canvas id="C3"></canvas></div>
+    </div>
+  </div>
+
+  <div id="g2" class="pg">
+    <div class="card">
+      <div class="ct">📋 รายรายละเอียดพนักงานกลุ่ม Inactive ทั้งหมดปี 2026</div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr>
+            <th>รหัสพนักงาน</th><th>ชื่อ-นามสกุล</th><th>สถานที่ทำงาน</th><th>สาขา</th><th>ฝ่าย/แผนก</th><th>ช่วงอายุงาน</th><th>สาเหตุการลาออก</th>
+          </tr></thead>
+          <tbody id="tB"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer>MITH-MITREE MEDICAL COMPANY LIMITED · HR People Analytics</footer>
+</div>
+
+<script>
+let D = [];
+
+const myAppsScriptUrl = "https://script.google.com/macros/s/AKfycbx4r8tGG4a5ctZpLnJNDgh-k6X5nDzMDQO7fUq_QT2wLGHsqPyV06Xx3KGbPSRjqDSKwQ/exec"; 
+
+window.addEventListener('DOMContentLoaded', () => { loadSheet(); });
+
+function setStatus(type, msg){
+  const bar = document.getElementById('statusBar');
+  const dot = document.getElementById('statusDot');
+  bar.className = 'status ' + (type||'hide');
+  bar.style.display = type ? '' : 'none';
+  document.getElementById('statusMsg').textContent = msg||'';
+  dot.className = 'dot ' + (type==='ok'?'green':type==='err'?'red':'blue');
+}
+
+function parseNum(v){ return parseFloat(String(v).replace(/[,%]/g,''))||0; }
+
+// ฟังก์ชันล้างเศษอักขระเว้นวรรคและขึ้นบรรทัดใหม่ (\r \n) จากหัวคอลัมน์ Google Sheet
+function cleanKey(k) { return String(k).replace(/[\r\n\x0B\x0C\u0085\u2028\u2029]/g, '').replace(/\s+/g, ' ').trim(); }
+function cleanVal(v) { return String(v).replace(/[\r\n\x0B\x0C\u0085\u2028\u2029]/g, '').trim(); }
+
+async function loadSheet(){
+  if(!myAppsScriptUrl || myAppsScriptUrl.includes("วางลิงก์")){
+    setStatus('err','❌ ยังไม่ได้เชื่อมต่อข้อมูล Apps Script');
+    return;
+  }
+  setStatus('loading','⏳ กำลังวิเคราะห์ฐานข้อมูลดิบแยกตามสาขาและสถานที่ทำงาน...');
+  const fetchUrl = myAppsScriptUrl + (myAppsScriptUrl.includes('?')?'&':'?') + 'nocache=' + Date.now();
+  try {
+    const res = await fetch(fetchUrl);
+    if(!res.ok) throw new Error('HTTP ' + res.status);
+    const json = await res.json();
+    
+    D = json.map(o => {
+      const n={};
+      // ทำความสะอาดคีย์ทุกตัวในออบเจกต์เพื่อป้องกันฟอนต์ติดเศษวรรคจากการ Pivot
+      Object.keys(o).forEach(k => n[cleanKey(k)] = o[k]);
+      
+      return {
+        y: parseInt(n['Year Out'])||0,
+        m: cleanVal(n['MonthOUT']||''),
+        id: cleanVal(n['รหัสพนักงาน']||''),
+        name: cleanVal(n['ชื่อ(ไทย)']||'') + " " + cleanVal(n['สกุล(ไทย)']||''),
+        loc: cleanVal(n['สถานที่ทำงาน(Thai)'] || 'ไม่ระบุ'),
+        branch: cleanVal(n['สาขา(Thai)'] || 'ไม่ระบุ'),
+        dept: cleanVal(n['ฝ่าย(Thai)']||n['แผนก(Thai)']||''),
+        reason: cleanVal(n['สาเหตุการลาออก(ไทย)'] || 'ไม่ระบุ'),
+        tenure: cleanVal(n['ช่วงอายุงาน'] || '< 1 ปี'),
+        g25: cleanVal(n['เกรด ปี 2025'] || '-')
+      };
+    }).filter(r => r.y === 2026); // กรองเฉพาะผู้ที่ออกปี 2026
+
+    setStatus('ok', '✅ สรุปรายงานสำเร็จ — จำนวนพนักงานลาออกปี 2026 ทั้งหมด: ' + D.length + ' คน');
+    rd();
+  } catch(e) { 
+    setStatus('err','❌ ดึงข้อมูลล้มเหลว: ' + e.message + ' (โปรดตรวจสอบการเปิดสิทธิ์แบบ Anyone ในระบบ Apps Script)'); 
+  }
+}
+
+const CHS={};
+function dc(id){if(CHS[id]){CHS[id].destroy();delete CHS[id];}}
+
+function sp(id,el){
+  document.querySelectorAll('.pg').forEach(p=>p.classList.remove('on'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));
+  document.getElementById(id).classList.add('on'); el.classList.add('on');
+  setTimeout(rd,20);
+}
+
+function rd(){
+  if(!D.length) {
+    setStatus('err', '⚠️ โหลดข้อมูลสำเร็จแต่ไม่พบประวัติพนักงานลาออกของปี "2026" ในระบบ');
+    return;
+  }
+
+  const totalLeavers = D.length;
+  const shortTenure = D.filter(r => r.tenure.includes('< 1 ปี') || r.tenure.includes('ไม่ถึง 1 ปี')).length;
+
+  const locMap = {};
+  D.forEach(r => { if(r.loc) locMap[r.loc] = (locMap[r.loc]||0) + 1; });
+
+  const branchMap = {};
+  D.forEach(r => { if(r.branch) branchMap[r.branch] = (branchMap[r.branch]||0) + 1; });
+  const topBranches = Object.entries(branchMap).sort((a,b)=>b[1]-a[1]).slice(0, 5);
+
+  document.getElementById('kR').innerHTML=[
+    {l:'จำนวนพนักงานลาออกสะสม',v:totalLeavers+' คน',s:'สถิติประจำปี 2026',ic:'👥',c:'#0C447C'},
+    {l:'จุดเสี่ยงสูงสุด (Top Location)',v:Object.keys(locMap).sort((a,b)=>locMap[b]-locMap[a])[0] || '-',s:'สถานที่ทำงานที่มีคนออกมากสุด',ic:'🏢',c:'#C62828'},
+    {l:'สาขาที่ออกสูงสุด (Top Branch)',v:topBranches[0]?.[0] || '-',s:'ลาออกมากสุดอันดับ 1',ic:'📍',c:'#854F0B'},
+    {l:'สัดส่วนอายุงาน < 1 ปี',v:totalLeavers > 0 ? Math.round((shortTenure/totalLeavers)*100)+'%' : '0%',s:'จากกลุ่มคนลาออกทั้งหมด',ic:'⚠',c:'#7F77DD'}
+  ].map(k=>`<div class="kpi"><div class="kpi-icon">${k.ic}</div><div class="kl">${k.l}</div><div class="kv" style="color:${k.c}">${k.v}</div><div class="ks">${k.s}</div></div>`).join('');
+
+  const months = ['1','2','3','4','5','6','7','8','9','10','11','12'];
+  const monthCounts = months.map(m => D.filter(r => String(r.m) === m).length);
+
+  const reasonsMap = {};
+  D.forEach(r => { if(r.reason) reasonsMap[r.reason] = (reasonsMap[r.reason]||0) + 1; });
+  const topReasons = Object.entries(reasonsMap).sort((a,b)=>b[1]-a[1]).slice(0, 5);
+
+  const tenureMap = {};
+  D.forEach(r => { if(r.tenure) tenureMap[r.tenure] = (tenureMap[r.tenure]||0) + 1; });
+
+  if(document.getElementById('g1').classList.contains('on')){
+    dc('C1'); dc('C2'); dc('C3'); dc('CLocation'); dc('CBranch');
+    
+    CHS.CLocation = new Chart(document.getElementById('CLocation'), {type:'bar',
+      data:{labels:Object.keys(locMap),datasets:[{label:'จำนวนคนออก',data:Object.values(locMap),backgroundColor:['#185FA5','#3B6D11','#EF9F27']}]},
+      options:{responsive:true,maintainAspectRatio:false}});
+
+    CHS.CBranch = new Chart(document.getElementById('CBranch'), {type:'bar',
+      data:{labels:topBranches.map(x=>x[0]),datasets:[{label:'จำนวนคนออก (คน)',data:topBranches.map(x=>x[1]),backgroundColor:'#854F0B'}]},
+      options:{responsive:true,maintainAspectRatio:false}});
+
+    CHS.C1=new Chart(document.getElementById('C1'),{type:'line',
+      data:{labels:['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'],datasets:[{label:'จำนวนคนออก',data:monthCounts,borderColor:'#0C447C',fill:false,tension:.2}]},
+      options:{responsive:true,maintainAspectRatio:false}});
+    
+    CHS.C2=new Chart(document.getElementById('C2'),{type:'bar',
+      data:{labels:topReasons.map(x=>x[0]),datasets:[{label:'จำนวน (คน)',data:topReasons.map(x=>x[1]),backgroundColor:'#E24B4A'}]},
+      options:{responsive:true,maintainAspectRatio:false,indexAxis:'y'}});
+
+    CHS.C3=new Chart(document.getElementById('C3'),{type:'bar',
+      data:{labels:Object.keys(tenureMap),datasets:[{label:'จำนวนคนออกแยกตามอายุงาน',data:Object.values(tenureMap),backgroundColor:'#7F77DD'}]},
+      options:{responsive:true,maintainAspectRatio:false}});
+  }
+
+  if(document.getElementById('g2').classList.contains('on')){
+    document.getElementById('tB').innerHTML=D.map(r=>`<tr><td>${r.id}</td><td>${r.name}</td><td>${r.loc}</td><td>${r.branch}</td><td>${r.dept}</td><td><span class="hi">${r.tenure}</span></td><td>${r.reason}</td></tr>`).join('');
+  }
+}
+</script>
+</body>
+</html>
